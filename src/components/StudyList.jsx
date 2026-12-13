@@ -1,9 +1,8 @@
 // Daftar per bab. Tampilan kartu disamakan dengan TradeCard di web jurnal:
 // kotak #1c1c1c, header 80px, klik untuk membuka keterangan (arti) dengan
-// animasi grid-template-rows 0.35s, dan animasi masuk lewat RevealItem.
-import React, { useState, useEffect } from "react";
+// animasi grid-template-rows 0.35s.
+import React, { useState, useEffect, useRef } from "react";
 import { SANS, useTheme } from "../theme/tokens.js";
-import RevealItem from "./RevealItem.jsx";
 
 // Warna kotak: sedikit lebih terang dari background halaman (#131313)
 const CARD_BG = "#1c1c1c";
@@ -56,22 +55,26 @@ const StudyCard = React.memo(function StudyCard({ r, kind }) {
   );
 });
 
-// Supaya klik tab/level terasa instan: kartu paling atas dirender duluan, sisanya
-// menyusul bertahap di belakang layar (per potongan), bukan ratusan kartu sekaligus.
-// Animasi masuk hanya dipasang di kartu yang langsung kelihatan (tampilan tetap sama).
-const FIRST = 12;
-const CHUNK = 40;
-const REVEAL_LIMIT = 10;
+// Supaya klik tab/level terasa instan: hanya sebagian kartu yang dipasang,
+// sisanya dimuat saat di-scroll mendekati bawah.
+const PAGE = 20;
 
 export default function StudyList({ babs, kind, onDone }) {
   const C = useTheme();
   const total = babs.reduce((n, b) => n + b.rows.length, 0);
-  const [limit, setLimit] = useState(FIRST);
+  const [limit, setLimit] = useState(PAGE);
+  const moreRef = useRef(null);
 
   useEffect(() => {
     if (limit >= total) { onDone && onDone(); return; }
-    const t = setTimeout(() => setLimit((n) => n + CHUNK), 30);
-    return () => clearTimeout(t);
+    const el = moreRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { io.disconnect(); setLimit((n) => n + PAGE); } },
+      { root: el.closest(".main-area"), rootMargin: "0px 0px 600px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
   }, [limit, total]);
 
   if (!babs.length) return <div style={{ color: C.muted, fontSize: 16 }}>Belum ada data untuk level ini.</div>;
@@ -81,20 +84,15 @@ export default function StudyList({ babs, kind, onDone }) {
       {babs.map((b, bi) => {
         if (shown >= limit) return null;
         const rows = b.rows.slice(0, Math.max(0, limit - shown));
-        const first = shown;
         shown += rows.length;
         return (
           <div key={bi} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div style={{ color: C.muted, fontSize: 13, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase", marginTop: 10 }}>{b.title}</div>
-            {rows.map((r, i) => {
-              const card = <StudyCard r={r} kind={kind} />;
-              return first + i < REVEAL_LIMIT
-                ? <RevealItem key={`${bi}-${i}`} index={i}>{card}</RevealItem>
-                : <div key={`${bi}-${i}`} style={{ minWidth: 0 }}>{card}</div>;
-            })}
+            {rows.map((r, i) => <StudyCard key={`${bi}-${i}`} r={r} kind={kind} />)}
           </div>
         );
       })}
+      {limit < total && <div ref={moreRef} style={{ height: 1 }} />}
     </div>
   );
 }
