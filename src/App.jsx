@@ -88,7 +88,7 @@ export default function App() {
             <div style={{ minHeight: 18, marginTop: 10, fontSize: 13, color: C.inkSoft, fontFamily: SANS }}>{msg}</div>
             <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
               <button onClick={onSave} style={{ ...btn, background: C.ink, color: C.bg }}>Simpan materi</button>
-              <button onClick={onDelete} style={{ ...btn, background: C.popupDangerRed, color: "#fff" }}>{deleteLabel}</button>
+              {onDelete && <button onClick={onDelete} style={{ ...btn, background: C.popupDangerRed, color: "#fff" }}>{deleteLabel}</button>}
               <button onClick={close} style={btn}>Tutup</button>
             </div>
           </motion.div>
@@ -119,16 +119,34 @@ export default function App() {
             {popup({
               open: dlg, close: () => setDlg(false), title: "Tempel materi",
               desc: "Tempel isi materi A1, A2(1), atau A2(2), boleh sekaligus semuanya. Cukup sekali, karena materi tersimpan di browser ini.",
-              value: txt, onChange: setTxt, onSave: simpan, deleteLabel: "Hapus semua",
-              onDelete: () => { setD({}); saveData({}); setMsg("Semua materi dihapus."); },
+              value: txt, onChange: setTxt, onSave: simpan,
             })}
             {popup({
               open: edit !== null, close: () => setEdit(null), title: "Edit materi",
               desc: `${pageName}. Ubah, tambah, atau hapus baris, lalu simpan.`,
               value: edit ?? "", onChange: setEdit, onSave: simpanEdit,
-              deleteLabel: sure ? "Yakin hapus?" : "Hapus halaman",
-              onDelete: () => (sure ? setPage([]) : setSure(true)),
+              deleteLabel: "Hapus halaman",
+              onDelete: () => setSure(true),
             })}
+            {/* Konfirmasi hapus: tampil di atas popup edit */}
+            <AnimatePresence>
+              {sure && (
+                <motion.div onClick={() => setSure(false)} {...backdropMotion} style={backdropStyle(51, 16)}>
+                  <motion.div
+                    onClick={(e) => e.stopPropagation()}
+                    {...cardMotion}
+                    style={{ background: POPUP_BG, width: "100%", maxWidth: 360, padding: 18, boxSizing: "border-box" }}
+                  >
+                    <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 6, color: C.ink, fontFamily: SANS }}>Hapus halaman?</div>
+                    <div style={{ color: C.inkSoft, fontSize: 14, lineHeight: 1.55, marginBottom: 16, fontFamily: SANS }}>Semua materi {pageName} akan dihapus dan tidak bisa dikembalikan.</div>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button onClick={() => { setSure(false); setPage([]); }} style={{ ...btn, background: C.popupDangerRed, color: "#fff" }}>Ya</button>
+                      <button onClick={() => setSure(false)} style={btn}>Tidak</button>
+                    </div>
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </>,
           document.getElementById("root") || document.body
         )}
