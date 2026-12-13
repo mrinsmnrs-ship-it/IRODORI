@@ -1,14 +1,14 @@
 // Daftar per bab. Tampilan kartu disamakan dengan TradeCard di web jurnal:
 // kotak #1c1c1c, header 80px, klik untuk membuka keterangan (arti) dengan
 // animasi grid-template-rows 0.35s, dan animasi masuk lewat RevealItem.
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { SANS, useTheme } from "../theme/tokens.js";
 import RevealItem from "./RevealItem.jsx";
 
 // Warna kotak: sedikit lebih terang dari background halaman (#131313)
 const CARD_BG = "#1c1c1c";
 
-function StudyCard({ r, kind }) {
+const StudyCard = React.memo(function StudyCard({ r, kind }) {
   const C = useTheme();
   const [expanded, setExpanded] = useState(false);
   const hasDetails = !!r[2];
@@ -54,23 +54,47 @@ function StudyCard({ r, kind }) {
       </div>
     </div>
   );
-}
+});
 
-export default function StudyList({ babs, kind }) {
+// Supaya klik tab/level terasa instan: kartu paling atas dirender duluan, sisanya
+// menyusul bertahap di belakang layar (per potongan), bukan ratusan kartu sekaligus.
+// Animasi masuk hanya dipasang di kartu yang langsung kelihatan (tampilan tetap sama).
+const FIRST = 12;
+const CHUNK = 40;
+const REVEAL_LIMIT = 10;
+
+export default function StudyList({ babs, kind, onDone }) {
   const C = useTheme();
+  const total = babs.reduce((n, b) => n + b.rows.length, 0);
+  const [limit, setLimit] = useState(FIRST);
+
+  useEffect(() => {
+    if (limit >= total) { onDone && onDone(); return; }
+    const t = setTimeout(() => setLimit((n) => n + CHUNK), 30);
+    return () => clearTimeout(t);
+  }, [limit, total]);
+
   if (!babs.length) return <div style={{ color: C.muted, fontSize: 16 }}>Belum ada data untuk level ini.</div>;
+  let shown = 0;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, width: "100%", maxWidth: "100%" }}>
-      {babs.map((b, bi) => (
-        <div key={bi} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ color: C.muted, fontSize: 13, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase", marginTop: 10 }}>{b.title}</div>
-          {b.rows.map((r, i) => (
-            <RevealItem key={`${bi}-${i}`} index={i}>
-              <StudyCard r={r} kind={kind} />
-            </RevealItem>
-          ))}
-        </div>
-      ))}
+      {babs.map((b, bi) => {
+        if (shown >= limit) return null;
+        const rows = b.rows.slice(0, Math.max(0, limit - shown));
+        const first = shown;
+        shown += rows.length;
+        return (
+          <div key={bi} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ color: C.muted, fontSize: 13, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase", marginTop: 10 }}>{b.title}</div>
+            {rows.map((r, i) => {
+              const card = <StudyCard r={r} kind={kind} />;
+              return first + i < REVEAL_LIMIT
+                ? <RevealItem key={`${bi}-${i}`} index={i}>{card}</RevealItem>
+                : <div key={`${bi}-${i}`} style={{ minWidth: 0 }}>{card}</div>;
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }
