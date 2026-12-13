@@ -1,24 +1,43 @@
 // Daftar kanji + tumpukan flashcard (kanji - arti - kanji - arti) per bab.
-import React from "react";
+import React, { useMemo, useState } from "react";
+import { Shuffle } from "lucide-react";
 import { SANS, useTheme } from "../theme/tokens.js";
 import CardSwap, { Card } from "./CardSwap.jsx";
 import StudyList from "./StudyList.jsx";
 
 export default function KanjiPage({ babs }) {
   const C = useTheme();
+  const [seed, setSeed] = useState(0);
   // Semua bab di level terpilih digabung jadi satu tumpukan flashcard.
-  const cards = babs.flatMap((b, bi) => b.rows.flatMap((r, i) => [
-    { id: `k${bi}-${i}`, big: r[0], small: r[1] },
-    { id: `a${bi}-${i}`, big: r[2], small: "" },
-  ]));
+  // Yang diacak adalah urutan PASANGAN (kanji + artinya), jadi kanji dan artinya tetap berurutan.
+  const cards = useMemo(() => {
+    const pairs = babs.flatMap((b, bi) => b.rows.map((r, i) => ({ bi, i, r })));
+    if (seed > 0) {
+      for (let n = pairs.length - 1; n > 0; n--) {
+        const j = Math.floor(Math.random() * (n + 1));
+        [pairs[n], pairs[j]] = [pairs[j], pairs[n]];
+      }
+    }
+    return pairs.flatMap(({ bi, i, r }) => [
+      { id: `k${bi}-${i}`, big: r[0], small: r[1] },
+      { id: `a${bi}-${i}`, big: r[2], small: "" },
+    ]);
+  }, [babs, seed]);
   return (
     <div>
       <StudyList babs={babs} kind="kanji" />
       {cards.length > 0 && (
         <div style={{ marginTop: 44, fontFamily: SANS }}>
-          <div style={{ fontSize: 28, fontWeight: 700, color: C.ink }}>Flashcard</div>
-          <div style={{ color: C.muted }}>Ketuk kartu untuk lanjut</div>
-          <div key={cards.length} style={{ margin: "20px 0 -34px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <div>
+              <div style={{ fontSize: 28, fontWeight: 700, color: C.ink }}>Flashcard</div>
+              <div style={{ color: C.muted }}>Ketuk kartu untuk lanjut</div>
+            </div>
+            <button type="button" aria-label="Acak kartu" title="Acak" onClick={() => setSeed((n) => n + 1)} style={{ width: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, border: 0, background: "#3a3a3a", color: C.ink, cursor: "pointer", borderRadius: 0 }}>
+              <Shuffle size={18} strokeWidth={2} />
+            </button>
+          </div>
+          <div key={`${cards.length}-${seed}`} style={{ margin: "20px 0 -34px" }}>
             <CardSwap width={240} height={252} cardDistance={22} verticalDistance={26} depth={60} skewAmount={4} visibleCards={4} autoplay={false} parallax={0.1} hoverSpread={0.08} cardRadius={16}>
               {cards.map((c) => (
                 <Card key={c.id}>
