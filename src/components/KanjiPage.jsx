@@ -8,6 +8,8 @@ import StudyList from "./StudyList.jsx";
 export default function KanjiPage({ babs }) {
   const C = useTheme();
   const [seed, setSeed] = useState(0);
+  // Tumpukan flashcard dipasang setelah daftar selesai tampil, supaya klik tab Kanji tidak tertahan.
+  const [ready, setReady] = useState(false);
   // Semua bab di level terpilih digabung jadi satu tumpukan flashcard.
   // Yang diacak adalah urutan PASANGAN (kanji + artinya), jadi kanji dan artinya tetap berurutan.
   const cards = useMemo(() => {
@@ -25,8 +27,8 @@ export default function KanjiPage({ babs }) {
   }, [babs, seed]);
   return (
     <div>
-      <StudyList babs={babs} kind="kanji" />
-      {cards.length > 0 && (
+      <StudyList babs={babs} kind="kanji" onDone={() => setReady(true)} />
+      {ready && cards.length > 0 && (
         <div style={{ marginTop: 44, fontFamily: SANS }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
             <div>
