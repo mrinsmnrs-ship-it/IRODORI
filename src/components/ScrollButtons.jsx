@@ -1,6 +1,6 @@
 // Tombol mengambang di pojok bawah untuk gulir cepat ke atas / bawah.
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronUp, ChevronDown } from "lucide-react";
+import { ChevronUp, ChevronDown, Pencil } from "lucide-react";
 
 const CSS = `
   .sb { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: flex; flex-direction: column; gap: 8px; }
@@ -9,7 +9,7 @@ const CSS = `
   .sb button[data-hide] { opacity: 0; transform: translateY(10px) scale(.6); pointer-events: none; }
 `;
 
-export default function ScrollButtons() {
+export default function ScrollButtons({ onEdit }) {
   const [edge, setEdge] = useState({ top: true, bottom: true });
   const raf = useRef(0);
   const area = () => document.querySelector(".main-area");
@@ -62,6 +62,9 @@ export default function ScrollButtons() {
   return (
     <div className="sb">
       <style>{CSS}</style>
+      <button type="button" aria-label="Edit materi halaman ini" onClick={() => { stop(); onEdit(); }}>
+        <Pencil size={17} />
+      </button>
       <button type="button" aria-label="Gulir ke atas" data-hide={edge.top ? "" : undefined} onClick={() => go(-1)}>
         <ChevronUp size={20} />
       </button>
