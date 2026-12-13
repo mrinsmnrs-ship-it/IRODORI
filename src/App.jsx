@@ -11,6 +11,7 @@ import PeriodFilterBar from "./components/common/PeriodFilterBar.jsx";
 import Footer from "./components/layout/Footer.jsx";
 import StudyList from "./components/StudyList.jsx";
 import KanjiPage from "./components/KanjiPage.jsx";
+import ScrollButtons from "./components/ScrollButtons.jsx";
 
 // Menu atas (MenuPill) = level, bar bawah (segmented) = jenis materi.
 const LEVEL_MENU = LEVELS.map((l) => ({ key: l.value, label: l.label }));
@@ -66,6 +67,7 @@ export default function App() {
             </div>
           </div>
         </div>
+        <ScrollButtons />
         {createPortal(
           <AnimatePresence>
             {dlg && (
