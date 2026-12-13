@@ -123,6 +123,7 @@ const CardSwap = forwardRef(
       dim = 0.5,
       cardRadius = 18,
       intro = true,
+      loop = true,
       theme = 'dark',
       onCardClick,
       onChange,
@@ -182,6 +183,7 @@ const CardSwap = forwardRef(
       parallax: clamp(parallax, 0, 1),
       hoverSpread: Math.max(0, hoverSpread),
       dim: clamp(dim, 0, 1),
+      loop,
       bounds,
       onCardClick,
       onChange
@@ -283,7 +285,9 @@ const CardSwap = forwardRef(
         if (!el) return;
         el.style.transform = `translate3d(${card.x.toFixed(2)}px, ${card.y.toFixed(2)}px, ${card.z.toFixed(2)}px) rotate(${card.r.toFixed(3)}deg) skewY(${s.skew}deg)`;
         el.style.zIndex = String(layerOf(card));
-        const fade = clamp(s.visible - card.p, 0, 1);
+        // Tanpa loop: kartu yang sudah lewat disembunyikan, jadi tumpukannya makin habis.
+        const used = !s.loop && card.phase === 'rest' && card.index < state.order[0];
+        const fade = used ? 0 : clamp(s.visible - card.p, 0, 1);
         el.style.opacity = fade < 1 ? fade.toFixed(3) : '';
         el.style.visibility = fade <= 0.001 ? 'hidden' : '';
         if (shade) {
@@ -440,6 +444,11 @@ const CardSwap = forwardRef(
       const shift = (direction, options = {}) => {
         if (count < 2) return;
         const s = settingsRef.current;
+        // Tanpa loop: berhenti di kartu terakhir, tidak balik ke awal.
+        if (!s.loop && state.order[0] === (direction > 0 ? count - 1 : 0)) {
+          wake();
+          return;
+        }
         const time = performance.now();
         const stagger = 0.05 / s.speed;
         if (direction > 0) {
