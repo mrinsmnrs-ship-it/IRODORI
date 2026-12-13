@@ -14,6 +14,13 @@ export default function KanjiPage({ babs }) {
   // Yang diacak adalah urutan PASANGAN (kanji + artinya), jadi kanji dan artinya tetap berurutan.
   const cards = useMemo(() => {
     const pairs = babs.flatMap((b, bi) => b.rows.map((r, i) => ({ bi, i, r })));
+    // Kanji yang sama (tulisan + bacaan) di beberapa bab cukup muncul sekali.
+    const seen = new Set();
+    for (let n = 0; n < pairs.length; n++) {
+      const key = `${pairs[n].r[0]}|${pairs[n].r[1]}`;
+      if (seen.has(key)) pairs.splice(n--, 1);
+      else seen.add(key);
+    }
     if (seed > 0) {
       for (let n = pairs.length - 1; n > 0; n--) {
         const j = Math.floor(Math.random() * (n + 1));
@@ -21,8 +28,8 @@ export default function KanjiPage({ babs }) {
       }
     }
     return pairs.flatMap(({ bi, i, r }) => [
-      { id: `k${bi}-${i}`, big: r[0], small: r[1] },
-      { id: `a${bi}-${i}`, big: r[2], small: "" },
+      { id: `k${bi}-${i}`, big: r[0], small: "" },
+      { id: `a${bi}-${i}`, big: r[2], small: r[1] },
     ]);
   }, [babs, seed]);
   return (
@@ -40,7 +47,7 @@ export default function KanjiPage({ babs }) {
             </button>
           </div>
           <div key={`${cards.length}-${seed}`} style={{ margin: "20px 0 -34px" }}>
-            <CardSwap width={240} height={252} cardDistance={22} verticalDistance={26} depth={60} skewAmount={4} visibleCards={4} autoplay={false} parallax={0.1} hoverSpread={0.08} cardRadius={16}>
+            <CardSwap width={240} height={252} cardDistance={22} verticalDistance={26} depth={60} skewAmount={4} visibleCards={4} autoplay={false} loop={false} parallax={0.1} hoverSpread={0.08} cardRadius={16}>
               {cards.map((c) => (
                 <Card key={c.id}>
                   <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: 16, textAlign: "center", color: C.ink }}>
@@ -49,6 +56,12 @@ export default function KanjiPage({ babs }) {
                   </div>
                 </Card>
               ))}
+              <Card key="selesai">
+                <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: 16, textAlign: "center", color: C.ink }}>
+                  <div style={{ fontSize: 24, fontWeight: 700 }}>Kartu habis</div>
+                  <div style={{ fontSize: 14, color: C.muted }}>Tekan tombol acak untuk mulai lagi</div>
+                </div>
+              </Card>
             </CardSwap>
           </div>
         </div>
