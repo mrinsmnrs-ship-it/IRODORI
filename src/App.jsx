@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { backdropMotion, cardMotion, backdropStyle } from "./theme/modalMotion.js";
@@ -36,6 +36,12 @@ export default function App() {
   // Tombol "Tempel materi" di halaman: teks abu-abu, border abu-abu putus-putus
   const pasteBtn = { width: "100%", marginTop: 30, padding: 12, fontFamily: SANS, fontWeight: 600, fontSize: 14, cursor: "pointer", background: "none", color: C.inkSoft, border: "1px dashed #4a4a4a", borderRadius: 0 };
 
+  // Ganti halaman / level: mulai lagi dari paling atas.
+  useLayoutEffect(() => {
+    const el = document.querySelector(".main-area");
+    if (el) el.scrollTop = 0;
+  }, [tab, level]);
+
   // Kunci scroll halaman selama popup terbuka (seperti ImageLightbox di jurnal)
   useEffect(() => {
     if (!dlg) return;
@@ -67,7 +73,7 @@ export default function App() {
             </div>
           </div>
         </div>
-        <ScrollButtons />
+        <ScrollButtons key={`${tab}-${level}`} />
         {createPortal(
           <AnimatePresence>
             {dlg && (
