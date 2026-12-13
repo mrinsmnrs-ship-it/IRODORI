@@ -4,7 +4,7 @@ import { ChevronUp, ChevronDown } from "lucide-react";
 
 const CSS = `
   .sb { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: flex; flex-direction: column; gap: 8px; }
-  .sb button { width: 38px; height: 38px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #eaeaea; background: rgba(40,40,40,.92); border: 1px solid #3f3f3f; box-shadow: 0 6px 16px rgba(0,0,0,.45); transition: opacity .2s, transform .25s cubic-bezier(.34,1.56,.64,1), background .15s, color .15s; }
+  .sb button { width: 38px; height: 38px; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #eaeaea; background: rgba(40,40,40,.92); border: 0; box-shadow: 0 6px 16px rgba(0,0,0,.45); transition: opacity .2s, transform .25s cubic-bezier(.34,1.56,.64,1), background .15s, color .15s; }
   .sb button:active { transform: scale(.86); background: #eaeaea; color: #131313; }
   .sb button[data-hide] { opacity: 0; transform: translateY(10px) scale(.6); pointer-events: none; }
 `;
