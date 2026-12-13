@@ -5,6 +5,7 @@ import { backdropMotion, cardMotion, backdropStyle } from "./theme/modalMotion.j
 import { getAppStyles } from "./styles/index.js";
 import { SANS, NAV, ThemeContext, getPageBackground, DARK } from "./theme/tokens.js";
 import { LEVELS, parseText, count, loadData, saveData } from "./data/parse.js";
+import { toText, fromText } from "./data/edit.js";
 import MenuPill from "./components/nav/MenuPill.jsx";
 import MobileTopbar from "./components/layout/MobileTopbar.jsx";
 import PeriodFilterBar from "./components/common/PeriodFilterBar.jsx";
@@ -32,6 +33,10 @@ export default function App() {
   const [msg, setMsg] = useState("");
   const [taFocus, setTaFocus] = useState(false);
   const babs = (D[level] || {})[tab] || [];
+  const [edit, setEdit] = useState(null); // null = popup edit tertutup
+  const [sure, setSure] = useState(false);
+  const levelLabel = LEVELS.find((l) => l.value === level).label;
+  const pageName = `${TAB_OPTIONS.find((t) => t.value === tab).label} ${levelLabel}`;
   const btn = { flex: 1, minWidth: 110, padding: 12, fontFamily: SANS, fontWeight: 600, fontSize: 14, cursor: "pointer", border: 0, background: GRAY_BTN, color: C.ink, borderRadius: 0 };
   // Tombol "Tempel materi" di halaman: teks abu-abu, border abu-abu putus-putus
   const pasteBtn = { width: "100%", marginTop: 30, padding: 12, fontFamily: SANS, fontWeight: 600, fontSize: 14, cursor: "pointer", background: "none", color: C.inkSoft, border: "1px dashed #4a4a4a", borderRadius: 0 };
@@ -43,12 +48,13 @@ export default function App() {
   }, [tab, level]);
 
   // Kunci scroll halaman selama popup terbuka (seperti ImageLightbox di jurnal)
+  const open = dlg || edit !== null;
   useEffect(() => {
-    if (!dlg) return;
+    if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = prev; };
-  }, [dlg]);
+  }, [open]);
   function simpan() {
     const p = parseText(txt);
     if (!count(p)) { setMsg("Tidak ada bab dan baris yang terbaca. Pastikan teksnya memuat judul seperti “DAFTAR POLA KALIMAT (A1)”."); return; }
@@ -56,6 +62,40 @@ export default function App() {
     for (const a in p) next[a] = { ...(next[a] || {}), ...p[a] };
     setD(next); saveData(next); setTxt(""); setMsg(""); setDlg(false);
   }
+  function openEdit() { setMsg(""); setSure(false); setEdit(toText(babs, tab)); }
+  function setPage(rows) {
+    const next = { ...D, [level]: { ...(D[level] || {}), [tab]: rows } };
+    setD(next); saveData(next); setMsg(""); setEdit(null);
+  }
+  function simpanEdit() {
+    const r = fromText(edit, tab, level, levelLabel);
+    if (r.error) { setMsg(r.error); return; }
+    setPage(r.babs);
+  }
+  // Satu tampilan popup untuk "Tempel materi" dan "Edit materi".
+  const popup = ({ open, close, title, desc, value, onChange, onSave, onDelete, deleteLabel }) => (
+    <AnimatePresence>
+      {open && (
+        <motion.div onClick={close} {...backdropMotion} style={backdropStyle(50, 16)}>
+          <motion.div
+            onClick={(e) => e.stopPropagation()}
+            {...cardMotion}
+            style={{ background: POPUP_BG, width: "100%", maxWidth: 560, padding: 18, maxHeight: "90vh", overflow: "auto", boxSizing: "border-box" }}
+          >
+            <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 6, color: C.ink, fontFamily: SANS }}>{title}</div>
+            <div style={{ color: C.inkSoft, fontSize: 14, lineHeight: 1.55, marginBottom: 12, fontFamily: SANS }}>{desc}</div>
+            <textarea value={value} onChange={(e) => onChange(e.target.value)} onFocus={() => setTaFocus(true)} onBlur={() => setTaFocus(false)} placeholder="Tempel teks materi di sini" style={{ width: "100%", height: 200, background: C.bg, color: C.ink, border: 0, outline: "none", boxShadow: taFocus ? "inset 0 0 0 1px #ffffff" : "none", padding: 10, fontSize: 13, fontFamily: SANS, borderRadius: 0, boxSizing: "border-box" }} />
+            <div style={{ minHeight: 18, marginTop: 10, fontSize: 13, color: C.inkSoft, fontFamily: SANS }}>{msg}</div>
+            <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+              <button onClick={onSave} style={{ ...btn, background: C.ink, color: C.bg }}>Simpan materi</button>
+              <button onClick={onDelete} style={{ ...btn, background: C.popupDangerRed, color: "#fff" }}>{deleteLabel}</button>
+              <button onClick={close} style={btn}>Tutup</button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
   return (
     <ThemeContext.Provider value={C}>
       <div className="app-root" style={{ ...getPageBackground(C), color: C.ink, fontFamily: SANS }}>
@@ -73,29 +113,23 @@ export default function App() {
             </div>
           </div>
         </div>
-        <ScrollButtons key={`${tab}-${level}`} />
+        <ScrollButtons key={`${tab}-${level}`} onEdit={openEdit} />
         {createPortal(
-          <AnimatePresence>
-            {dlg && (
-              <motion.div onClick={() => setDlg(false)} {...backdropMotion} style={backdropStyle(50, 16)}>
-                <motion.div
-                  onClick={(e) => e.stopPropagation()}
-                  {...cardMotion}
-                  style={{ background: POPUP_BG, width: "100%", maxWidth: 560, padding: 18, maxHeight: "90vh", overflow: "auto", boxSizing: "border-box" }}
-                >
-                  <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 6, color: C.ink, fontFamily: SANS }}>Tempel materi</div>
-                  <div style={{ color: C.inkSoft, fontSize: 14, lineHeight: 1.55, marginBottom: 12, fontFamily: SANS }}>Tempel isi materi A1, A2(1), atau A2(2), boleh sekaligus semuanya. Cukup sekali, karena materi tersimpan di browser ini.</div>
-                  <textarea value={txt} onChange={(e) => setTxt(e.target.value)} onFocus={() => setTaFocus(true)} onBlur={() => setTaFocus(false)} placeholder="Tempel teks materi di sini" style={{ width: "100%", height: 200, background: C.bg, color: C.ink, border: 0, outline: "none", boxShadow: taFocus ? "inset 0 0 0 1px #ffffff" : "none", padding: 10, fontSize: 13, fontFamily: SANS, borderRadius: 0, boxSizing: "border-box" }} />
-                  <div style={{ minHeight: 18, marginTop: 10, fontSize: 13, color: C.inkSoft, fontFamily: SANS }}>{msg}</div>
-                  <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-                    <button onClick={simpan} style={{ ...btn, background: C.ink, color: C.bg }}>Simpan materi</button>
-                    <button onClick={() => { setD({}); saveData({}); setMsg("Semua materi dihapus."); }} style={{ ...btn, background: C.popupDangerRed, color: "#fff" }}>Hapus semua</button>
-                    <button onClick={() => setDlg(false)} style={btn}>Tutup</button>
-                  </div>
-                </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
+          <>
+            {popup({
+              open: dlg, close: () => setDlg(false), title: "Tempel materi",
+              desc: "Tempel isi materi A1, A2(1), atau A2(2), boleh sekaligus semuanya. Cukup sekali, karena materi tersimpan di browser ini.",
+              value: txt, onChange: setTxt, onSave: simpan, deleteLabel: "Hapus semua",
+              onDelete: () => { setD({}); saveData({}); setMsg("Semua materi dihapus."); },
+            })}
+            {popup({
+              open: edit !== null, close: () => setEdit(null), title: "Edit materi",
+              desc: `${pageName}. Ubah, tambah, atau hapus baris, lalu simpan.`,
+              value: edit ?? "", onChange: setEdit, onSave: simpanEdit,
+              deleteLabel: sure ? "Yakin hapus?" : "Hapus halaman",
+              onDelete: () => (sure ? setPage([]) : setSure(true)),
+            })}
+          </>,
           document.getElementById("root") || document.body
         )}
       </div>
