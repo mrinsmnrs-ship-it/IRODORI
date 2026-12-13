@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" translate="no" class="notranslate">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="google" content="notranslate" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Geist+Pixel&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      /* Extra layer against pinch-zoom, for browsers that ignore the
+         viewport meta's user-scalable=no. Not a hard guarantee — some
+         browsers still allow zoom for accessibility reasons. */
+      html, body {
+        touch-action: pan-x pan-y;
+      }
+      /* Default to black instead of the browser's white canvas so there's
+         no white flash before the app (and its black loading screen) mounts. */
+      html, body {
+        background: #131313;
+        margin: 0;
+      }
+      #root {
+        min-height: 100vh;
+        position: relative;
+      }
+      /* Teks tidak bisa diseleksi atau disalin; kolom input tetap bisa diketik. */
+      * {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
+      input, textarea {
+        -webkit-user-select: text;
+        user-select: text;
+      }
+      img {
+        -webkit-user-drag: none;
+      }
+    </style>
+    <title>Nihongo Belajar</title>
+<meta name="claude:search" content="Aplikasi belajar bahasa Jepang tingkat A1 dan A2 (seperti buku Irodori). Berisi daftar pola kalimat, frasa, dan kanji per bab, kartu yang bisa dibuka untuk melihat arti, dan tumpukan flashcard kanji 3D. Tampilan gelap dengan animasi halus.">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
